@@ -176,6 +176,27 @@ def verificar_credenciales(identificador, clave):
     return None
 
 
+def asegurar_tabla_accesos():
+    """Crea la tabla Accesos si no existe (para bases ya inicializadas)."""
+    conexion = obtener_conexion()
+    conexion.execute(
+        "CREATE TABLE IF NOT EXISTS Accesos ("
+        "id_acceso SERIAL PRIMARY KEY, "
+        "id_usuario INTEGER NOT NULL REFERENCES Usuarios (id_usuario), "
+        "fecha_acceso TIMESTAMPTZ DEFAULT now())"
+    )
+    conexion.commit()
+    conexion.close()
+
+
+def registrar_acceso(id_usuario):
+    """Guarda en Accesos un registro del login con la fecha/hora actual."""
+    conexion = obtener_conexion()
+    conexion.execute("INSERT INTO Accesos (id_usuario) VALUES (?)", (id_usuario,))
+    conexion.commit()
+    conexion.close()
+
+
 def obtener_nombre_usuario(id_usuario):
     """Devuelve el nombre del usuario o None."""
     conexion = obtener_conexion()

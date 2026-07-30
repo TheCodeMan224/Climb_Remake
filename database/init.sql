@@ -173,8 +173,16 @@ CREATE TABLE IF NOT EXISTS Agentes (
     fecha_creacion     TIMESTAMPTZ DEFAULT now()
 );
 
+-- Historial de accesos: un registro por cada inicio de sesión.
+CREATE TABLE IF NOT EXISTS Accesos (
+    id_acceso    SERIAL PRIMARY KEY,
+    id_usuario   INTEGER NOT NULL REFERENCES Usuarios (id_usuario),
+    fecha_acceso TIMESTAMPTZ DEFAULT now()
+);
+
 -- Índices de rendimiento
 CREATE INDEX IF NOT EXISTS idx_chats_usuario     ON Chats (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_hallazgos_usuario ON Hallazgos_Perfil (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_mensajes_chat     ON Mensajes_Chat (id_chat);
 CREATE INDEX IF NOT EXISTS idx_misiones_usuario  ON Misiones (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_accesos_usuario   ON Accesos (id_usuario);

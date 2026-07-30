@@ -40,6 +40,10 @@ async def lifespan(app):
         print("[api] catalogo de Agentes sembrado")
     except Exception as exc:  # noqa: BLE001 - no impedir el arranque por el seed
         print(f"[api] seed_agentes fallo: {exc}")
+    try:
+        db.asegurar_tabla_accesos()
+    except Exception as exc:  # noqa: BLE001 - no impedir el arranque
+        print(f"[api] asegurar_tabla_accesos fallo: {exc}")
     yield
 
 
@@ -135,6 +139,10 @@ def api_login(payload: LoginIn):
     id_usuario = db.verificar_credenciales(payload.identificador, payload.clave)
     if id_usuario is None:
         raise HTTPException(status_code=401, detail="Correo/usuario o contraseña incorrectos.")
+    try:
+        db.registrar_acceso(id_usuario)  # log de fecha/hora de acceso
+    except Exception as exc:  # noqa: BLE001 - el login no debe fallar por el log
+        print(f"[api] registrar_acceso fallo: {exc}")
     return {
         "id_usuario": id_usuario,
         "nombre": db.obtener_nombre_usuario(id_usuario),
