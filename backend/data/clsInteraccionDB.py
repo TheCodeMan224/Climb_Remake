@@ -197,6 +197,34 @@ def registrar_acceso(id_usuario):
     conexion.close()
 
 
+def asegurar_tabla_uso_tokens():
+    """Crea la tabla Uso_Tokens si no existe (para bases ya inicializadas)."""
+    conexion = obtener_conexion()
+    conexion.execute(
+        "CREATE TABLE IF NOT EXISTS Uso_Tokens ("
+        "id_uso SERIAL PRIMARY KEY, "
+        "id_usuario INTEGER REFERENCES Usuarios (id_usuario), "
+        "modelo TEXT, "
+        "input_tokens INTEGER, "
+        "output_tokens INTEGER, "
+        "fecha_hora TIMESTAMPTZ DEFAULT now())"
+    )
+    conexion.commit()
+    conexion.close()
+
+
+def registrar_uso_tokens(id_usuario, modelo, input_tokens, output_tokens):
+    """Guarda el consumo de tokens de una llamada a la API (id_usuario puede ser None)."""
+    conexion = obtener_conexion()
+    conexion.execute(
+        "INSERT INTO Uso_Tokens (id_usuario, modelo, input_tokens, output_tokens) "
+        "VALUES (?, ?, ?, ?)",
+        (id_usuario, modelo, input_tokens, output_tokens),
+    )
+    conexion.commit()
+    conexion.close()
+
+
 def obtener_nombre_usuario(id_usuario):
     """Devuelve el nombre del usuario o None."""
     conexion = obtener_conexion()

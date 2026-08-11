@@ -180,9 +180,20 @@ CREATE TABLE IF NOT EXISTS Accesos (
     fecha_acceso TIMESTAMPTZ DEFAULT now()
 );
 
+-- Consumo de tokens: un registro por cada llamada a la API de Claude.
+CREATE TABLE IF NOT EXISTS Uso_Tokens (
+    id_uso        SERIAL PRIMARY KEY,
+    id_usuario    INTEGER REFERENCES Usuarios (id_usuario),  -- NULL si la llamada no tiene usuario
+    modelo        TEXT,
+    input_tokens  INTEGER,
+    output_tokens INTEGER,
+    fecha_hora    TIMESTAMPTZ DEFAULT now()
+);
+
 -- Índices de rendimiento
 CREATE INDEX IF NOT EXISTS idx_chats_usuario     ON Chats (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_hallazgos_usuario ON Hallazgos_Perfil (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_mensajes_chat     ON Mensajes_Chat (id_chat);
 CREATE INDEX IF NOT EXISTS idx_misiones_usuario  ON Misiones (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_accesos_usuario   ON Accesos (id_usuario);
+CREATE INDEX IF NOT EXISTS idx_uso_tokens_usuario ON Uso_Tokens (id_usuario);

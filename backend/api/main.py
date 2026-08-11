@@ -10,6 +10,7 @@ Arranque: `uvicorn api.main:app --host 0.0.0.0 --port 8000`
 
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -18,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from core import clsAgentes, clsClarity, clsCorreo, clsMirror
-from core.clsAgentes import orquestar_interaccion_agente, seed_agentes
+from core.clsAgentes import id_usuario_actual, orquestar_interaccion_agente, seed_agentes
 from core.textos import set_idioma
 from data import clsInteraccionDB as db
 
@@ -44,6 +45,10 @@ async def lifespan(app):
         db.asegurar_tabla_accesos()
     except Exception as exc:  # noqa: BLE001 - no impedir el arranque
         print(f"[api] asegurar_tabla_accesos fallo: {exc}")
+    try:
+        db.asegurar_tabla_uso_tokens()
+    except Exception as exc:  # noqa: BLE001 - no impedir el arranque
+        print(f"[api] asegurar_tabla_uso_tokens fallo: {exc}")
     yield
 
 
@@ -58,6 +63,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def _fijar_usuario_ctx(request, call_next):
+    """Fija el id_usuario del request (de la ruta /usuarios/{id}) para atribuir
+    el consumo de tokens que se registra dentro de _llamar_claude."""
+    m = re.search(r"/usuarios/(\d+)", request.url.path)
+    tok = id_usuario_actual.set(int(m.group(1)) if m else None)
+    try:
+        return await call_next(request)
+    finally:
+        id_usuario_actual.reset(tok)
 
 
 @app.get("/health")

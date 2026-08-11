@@ -1,3 +1,4 @@
+import contextvars
 import json
 import os
 from datetime import datetime
@@ -20,6 +21,9 @@ MODELO_AGENTE = "claude-sonnet-4-6"
 # Modelo mas capaz para la estructuracion de la ficha de logro (Archive).
 MODELO_FICHA = "claude-sonnet-4-6"
 _cliente = AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+
+# Usuario en curso: la API lo fija por request para atribuir el consumo de tokens.
+id_usuario_actual = contextvars.ContextVar("id_usuario_actual", default=None)
 
 
 def _directiva_idioma(idioma=None):
@@ -568,6 +572,16 @@ async def _llamar_claude(system_prompt, mensajes, max_tokens=4096, modelo=None):
         system=system_prompt,
         messages=mensajes,
     )
+    # Registro de consumo de tokens (no debe romper la respuesta si falla).
+    try:
+        clsInteraccionDB.registrar_uso_tokens(
+            id_usuario_actual.get(),
+            modelo or MODELO,
+            respuesta.usage.input_tokens,
+            respuesta.usage.output_tokens,
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[api] registrar_uso_tokens fallo: {exc}")
     return respuesta.content[0].text
 
 
